@@ -1,0 +1,72 @@
+[project]
+name = "github-actions"
+version = "0.1.0"
+description = "Shared composite GitHub Actions for hugobatista repositories."
+readme = "README.md"
+authors = [
+    { name = "Hugo Batista <code at hugobatista.com>" }
+]
+requires-python = ">=3.12"
+license = "MIT"
+dependencies = []
+
+[tool.uv]
+package = false
+required-version = ">=0.11.18"
+exclude-newer = "5 days"
+
+[[tool.uv.index]]
+name = "pypi"
+url = "https://pypi.org/simple"
+explicit = true
+
+[dependency-groups]
+lint = [
+    "actionlint-py>=1.7.12",
+    "mypy>=1.11.0",
+    "ruff>=0.6.0",
+]
+test = [
+    "pytest>=8.0.0",
+    "pytest-cov>=6.0.0",
+]
+dev = [
+    {include-group = "lint"},
+    {include-group = "test"},
+]
+
+[tool.pytest.ini_options]
+addopts = "--tb=short --strict-markers --cov --cov-report=term-missing"
+pythonpath = ["resolve-python/src"]
+testpaths = ["tests"]
+
+[tool.coverage.run]
+source = ["resolve-python/src"]
+branch = true
+
+[tool.coverage.report]
+show_missing = true
+skip_covered = false
+fail_under = 100
+exclude_lines = [
+    "if __name__ == .__main__.:",
+    "if TYPE_CHECKING:",
+]
+
+[tool.mypy]
+strict = true
+incremental = true
+cache_dir = ".mypy_cache"
+check_untyped_defs = true
+files = ["resolve-python/src"]
+exclude = ["tests/"]
+
+[tool.ruff]
+line-length = 80
+extend-exclude = ["tests/fixtures"]
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "N", "W", "UP"]
+
+[tool.ruff.format]
+quote-style = "double"

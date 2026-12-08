@@ -1,0 +1,40 @@
+name: Resolve Python versions
+description: >-
+  Resolve the Python floor from requires-python and the runtime from
+  .python-version.
+author: Hugo Batista
+
+branding:
+  icon: code
+  color: blue
+
+inputs:
+  pyproject-path:
+    description: Path to pyproject.toml
+    required: false
+    default: pyproject.toml
+  python-version-file:
+    description: Path to .python-version
+    required: false
+    default: .python-version
+
+outputs:
+  floor:
+    description: Python floor (X.Y)
+    value: ${{ steps.resolve.outputs.floor }}
+  runtime:
+    description: Python runtime (X.Y or X.Y.Z)
+    value: ${{ steps.resolve.outputs.runtime }}
+  different:
+    description: Whether the runtime differs from the floor
+    value: ${{ steps.resolve.outputs.different }}
+
+runs:
+  using: composite
+  steps:
+    - id: resolve
+      shell: bash
+      env:
+        PYPROJECT_PATH: ${{ inputs.pyproject-path }}
+        PYTHON_VERSION_FILE: ${{ inputs.python-version-file }}
+      run: python3 "$GITHUB_ACTION_PATH/src/resolve_python.py"

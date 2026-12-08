@@ -1,0 +1,59 @@
+name: create_draft_release
+
+on:
+  workflow_dispatch:
+
+run-name: ${{ github.ref_name }} -> create_draft_release ( ${{ github.run_attempt }} )
+
+permissions:
+  contents: write
+
+jobs:
+  create_draft_release:
+    name: create_draft_release
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 1
+
+      - name: Get version
+        id: get_version
+        run: |
+          python3 - <<'PY' >> "$GITHUB_OUTPUT"
+          import tomllib
+          from pathlib import Path
+
+          with Path("pyproject.toml").open("rb") as handle:
+              version = tomllib.load(handle)["project"]["version"]
+          print(f"version={version}")
+          PY
+
+      - name: Validate version
+        env:
+          VERSION: ${{ steps.get_version.outputs.version }}
+        run: |
+          if [[ ! "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+            echo "Invalid version: $VERSION"
+            exit 1
+          fi
+
+      - name: Create release branch
+        env:
+          VERSION: ${{ steps.get_version.outputs.version }}
+        run: |
+          git checkout -b "release/v$VERSION"
+          git push origin "release/v$VERSION"
+
+      - name: Create draft release
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          VERSION: ${{ steps.get_version.outputs.version }}
+        run: |
+          gh release create "v$VERSION" \
+            --title "v$VERSION" \
+            --generate-notes \
+            --draft

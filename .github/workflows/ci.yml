@@ -1,0 +1,167 @@
+name: ci
+
+on:
+  push:
+    branches: [main, "release/**"]
+    paths:
+      - 'resolve-python/**'
+      - 'tests/**'
+      - 'pyproject.toml'
+      - 'uv.lock'
+      - '.python-version'
+      - '.github/workflows/**'
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+run-name: ${{ github.ref_name }} -> ci ( ${{ github.run_attempt }} )
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  lint:
+    name: lint
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+
+    steps:
+      - name: Checkout Code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 1
+
+      - name: Resolve Python versions
+        id: python
+        uses: ./resolve-python
+
+      - name: Install uv
+        uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
+        with:
+          version-file: pyproject.toml
+          enable-cache: true
+
+      - name: Sync dependencies
+        run: >-
+          uv sync --frozen --no-dev --group lint --no-install-project
+          --python "$PYTHON_FLOOR"
+
+      - name: Lint check
+        run: uv run --no-sync --python "$PYTHON_FLOOR" ruff check .
+
+      - name: Format check
+        run: uv run --no-sync --python "$PYTHON_FLOOR" ruff format --check .
+
+      - name: Type check
+        run: uv run --no-sync --python "$PYTHON_FLOOR" mypy
+
+      - name: Actionlint
+        run: uv run --no-sync --python "$PYTHON_FLOOR" actionlint
+
+  test:
+    name: test
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+
+    steps:
+      - name: Checkout Code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 1
+
+      - name: Resolve Python versions
+        id: python
+        uses: ./resolve-python
+
+      - name: Install uv
+        uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
+        with:
+          version-file: pyproject.toml
+          enable-cache: true
+
+      - name: Sync dependencies (floor)
+        run: >-
+          uv sync --frozen --no-dev --group test --no-install-project
+          --python "$PYTHON_FLOOR"
+
+      - name: Run tests (floor)
+        run: uv run --no-sync --python "$PYTHON_FLOOR" pytest
+
+      - name: Sync dependencies (runtime)
+        if: env.PYTHON_RUNTIME != env.PYTHON_FLOOR
+        env:
+          UV_PYTHON_PREFERENCE: only-managed
+        run: >-
+          uv sync --frozen --no-dev --group test --no-install-project
+          --python "$PYTHON_RUNTIME"
+
+      - name: Run tests (runtime)
+        if: env.PYTHON_RUNTIME != env.PYTHON_FLOOR
+        run: uv run --no-sync --python "$PYTHON_RUNTIME" pytest
+
+      - name: Test action with runtime
+        id: with_runtime
+        uses: ./resolve-python
+        with:
+          pyproject-path: tests/fixtures/with-runtime/pyproject.toml
+          python-version-file: tests/fixtures/with-runtime/.python-version
+
+      - name: Assert action outputs (with runtime)
+        env:
+          FLOOR: ${{ steps.with_runtime.outputs.floor }}
+          RUNTIME: ${{ steps.with_runtime.outputs.runtime }}
+          DIFFERENT: ${{ steps.with_runtime.outputs.different }}
+        run: |
+          test "$FLOOR" = "3.12"
+          test "$RUNTIME" = "3.13"
+          test "$DIFFERENT" = "true"
+          test "$PYTHON_FLOOR" = "3.12"
+          test "$PYTHON_RUNTIME" = "3.13"
+
+      - name: Test action without runtime
+        id: without_runtime
+        uses: ./resolve-python
+        with:
+          pyproject-path: tests/fixtures/without-runtime/pyproject.toml
+          python-version-file: tests/fixtures/without-runtime/.python-version
+
+      - name: Assert action outputs (without runtime)
+        env:
+          FLOOR: ${{ steps.without_runtime.outputs.floor }}
+          RUNTIME: ${{ steps.without_runtime.outputs.runtime }}
+          DIFFERENT: ${{ steps.without_runtime.outputs.different }}
+        run: |
+          test "$FLOOR" = "3.12"
+          test "$RUNTIME" = "3.12"
+          test "$DIFFERENT" = "false"
+
+      - name: Test action with an upper bound
+        id: capped
+        uses: ./resolve-python
+        with:
+          pyproject-path: tests/fixtures/capped/pyproject.toml
+          python-version-file: tests/fixtures/capped/.python-version
+
+      - name: Assert action outputs (capped)
+        env:
+          FLOOR: ${{ steps.capped.outputs.floor }}
+          RUNTIME: ${{ steps.capped.outputs.runtime }}
+        run: |
+          test "$FLOOR" = "3.12"
+          test "$RUNTIME" = "3.13"
+
+      - name: Test action with invalid requires-python
+        id: malformed
+        continue-on-error: true
+        uses: ./resolve-python
+        with:
+          pyproject-path: tests/fixtures/malformed/pyproject.toml
+
+      - name: Assert invalid requires-python fails
+        env:
+          OUTCOME: ${{ steps.malformed.outcome }}
+        run: test "$OUTCOME" = "failure"
