@@ -1,7 +1,7 @@
 [project]
 name = "github-actions"
 version = "0.1.0"
-description = "Shared composite GitHub Actions for hugobatista repositories."
+description = "Reusable composite GitHub Actions for CI workflows."
 readme = "README.md"
 authors = [
     { name = "Hugo Batista <code at hugobatista.com>" }
