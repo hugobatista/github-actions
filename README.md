@@ -4,8 +4,7 @@
 [![GitHub Tag](https://img.shields.io/github/v/tag/hugobatista/github-actions?logo=github&label=latest)](https://go.hugobatista.com/github/github-actions/releases)
 
 Reusable [composite GitHub Actions](https://docs.github.com/en/actions/sharing-automations/creating-actions/creating-a-composite-action)
-for common CI tasks. The actions are public and can be used by any repository;
-no service or repository-specific setup is required.
+for common CI tasks.
 
 ## Available actions
 
@@ -217,22 +216,5 @@ without those event filters.
 > [!NOTE]
 > act does not reproduce a GitHub-hosted runner exactly. Use it for quick
 > feedback; the GitHub Actions run remains authoritative.
-
-`create_draft_release` is a maintainer workflow, not local CI. It pushes a
-`release/vX.Y.Z` branch to the real remote and creates a draft release. Prefer
-running it from the GitHub Actions UI after bumping the version. If you need
-to run it locally for debugging, remember that act does not sandbox those
-remote operations, and the container must be able to push to `origin`:
-
-```bash
-act workflow_dispatch -W .github/workflows/create_draft_release.yml \
-  -s GITHUB_TOKEN
-```
-
-Use `-s GITHUB_TOKEN` without `=...` so act reads the value from the environment
-or prompts for it, instead of putting it in shell history. The token needs write
-access to the repository: a GitHub classic PAT with `repo` scope, or a
-fine-grained token with `Contents: Read and write`. Only run this command when
-you intend to create a release.
 
 Use `act -l` to list the workflows and events that act can run.
