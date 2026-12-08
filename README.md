@@ -23,7 +23,7 @@ release is available.
 ```yaml
 - name: Resolve Python versions
   id: python
-  uses: hugobatista/github-actions/resolve-python@<sha> # v0.1.0
+  uses: hugobatista/github-actions/resolve-python@8671e59603ac685ea502f62c1860c27aab449e6d # v0.1.0
   with:
     pyproject-path: pyproject.toml
     python-version-file: .python-version
@@ -70,10 +70,10 @@ lower bound or when `.python-version` is not a valid Python version.
 
 ## Versioning
 
-Releases use semantic versioning tags (`vX.Y.Z`). Consumers should pin a full
-commit SHA for security; the version comment makes the release easy to
-identify. Breaking changes to the action interface require a new major
-version once the project reaches `1.0.0`.
+Releases use semantic versioning tags (`vX.Y.Z`). The current release is
+`v0.1.0`. Consumers should pin a full commit SHA for security; the version
+comment makes the release easy to identify. Breaking changes to the action
+interface require a new major version once the project reaches `1.0.0`.
 
 ## Development
 
