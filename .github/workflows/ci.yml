@@ -60,7 +60,13 @@ jobs:
         run: uv run --no-sync --python "$PYTHON_FLOOR" mypy
 
       - name: Actionlint
-        run: uv run --no-sync --python "$PYTHON_FLOOR" actionlint
+        uses: ./actionlint
+        with:
+          # renovate: datasource=github-releases depName=rhysd/actionlint
+          actionlint-version: 1.7.12
+
+      - name: Shellcheck the actionlint action scripts
+        run: shellcheck actionlint/*.sh
 
   test:
     name: test
@@ -164,4 +170,20 @@ jobs:
       - name: Assert invalid requires-python fails
         env:
           OUTCOME: ${{ steps.malformed.outcome }}
+        run: test "$OUTCOME" = "failure"
+
+      # The valid case is covered by the Actionlint step in the lint job, which
+      # runs this very action against the repository workflows. This is the
+      # negative case: the action must fail when actionlint reports an error.
+      - name: Test actionlint action on an invalid workflow
+        id: actionlint_invalid
+        continue-on-error: true
+        uses: ./actionlint
+        with:
+          actionlint-version: 1.7.12
+          files: tests/fixtures/invalid-workflows/bad.yml
+
+      - name: Assert the actionlint action fails on an invalid workflow
+        env:
+          OUTCOME: ${{ steps.actionlint_invalid.outcome }}
         run: test "$OUTCOME" = "failure"

@@ -10,7 +10,93 @@ for common CI tasks.
 
 | Action | What it does |
 |--------|--------------|
+| [`actionlint`](#actionlint) | Runs actionlint on workflow files using a checksum verified release binary. |
 | [`resolve-python`](#resolve-python) | Resolves the Python floor and runtime from project files and exposes them to later steps. |
+
+## `actionlint`
+
+Downloads a release binary of [actionlint](https://github.com/rhysd/actionlint),
+verifies it against the checksums published with that release, and runs it. It
+is a Bash composite action with no third-party action and no runtime toolchain
+beyond `curl`, `tar` and a SHA-256 utility.
+
+### Why use it
+
+The usual way to run actionlint in CI is a third-party wrapper action or a
+toolchain install (`pipx`, `go install`, `uv`). Both add a dependency that can
+change behaviour on its own. This action downloads a single pinned binary and
+verifies its SHA-256 before executing it, so the version is always the one
+declared in the workflow.
+
+### Usage
+
+```yaml
+- name: Actionlint
+  uses: hugobatista/github-actions/actionlint@v0.2.0
+  with:
+    # renovate: datasource=github-releases depName=rhysd/actionlint
+    actionlint-version: 1.7.12
+```
+
+With no `files` input the action lints `.github/workflows` in the workspace.
+Pass specific files or globs when the workflows live elsewhere:
+
+```yaml
+- name: Actionlint
+  uses: hugobatista/github-actions/actionlint@v0.2.0
+  with:
+    actionlint-version: 1.7.12
+    files: generated/*.yml
+    flags: -ignore SC2086
+```
+
+When a later step calls actionlint itself, install only and reuse the binary:
+
+```yaml
+- name: Install actionlint
+  id: actionlint
+  uses: hugobatista/github-actions/actionlint@v0.2.0
+  with:
+    actionlint-version: 1.7.12
+    download-only: true
+
+- name: Lint rendered workflows
+  env:
+    ACTIONLINT: ${{ steps.actionlint.outputs.executable }}
+  run: "$ACTIONLINT" -color build/*.yml
+```
+
+### Inputs
+
+| Input | Required | Default | Description |
+|-------|----------|---------|-------------|
+| `actionlint-version` | Yes | — | actionlint release, with or without a leading `v`. |
+| `files` | No | `.github/workflows` | Space separated files or globs to lint. |
+| `flags` | No | — | Extra space separated actionlint flags. |
+| `shellcheck` | No | `true` | Run shellcheck on `run:` scripts. Set to `false` to disable. |
+| `matcher` | No | `true` | Annotate findings in the diff using a problem matcher. |
+| `working-directory` | No | `.` | Directory to run actionlint from, relative to the workspace. |
+| `download-only` | No | `false` | Install and expose the binary without running it. |
+
+### Outputs
+
+| Output | Description |
+|--------|-------------|
+| `executable` | Absolute path to the verified actionlint binary. |
+
+### How it works
+
+1. Maps the runner OS and architecture to the matching release asset.
+2. Downloads the asset and the release checksums file.
+3. Fails when the checksums file has no entry for the asset, or when the
+   SHA-256 does not match. An empty or missing entry is an error, never a pass.
+4. Extracts the binary, adds it to `PATH`, and exposes it as `executable`.
+5. Registers the problem matcher and runs actionlint, propagating its exit code.
+
+The action supports Linux and macOS runners on `amd64`, `arm64`, `armv6` and
+`386`. Other platforms fail with a clear message instead of downloading
+something unexpected. The matcher file is copied from
+[rhysd/actionlint](https://github.com/rhysd/actionlint) (MIT).
 
 ## `resolve-python`
 
@@ -152,7 +238,7 @@ It does not fall back to the floor when `.python-version` is invalid.
 ## Versioning
 
 Releases use semantic versioning tags (`vX.Y.Z`). The current release is
-`v0.1.0`. Consumers can pin an exact release tag (`@v0.1.0`) or a full commit
+`v0.2.0`. Consumers can pin an exact release tag (`@v0.1.0`) or a full commit
 SHA with a version comment. Do not pin `@main`; it is not a stable interface.
 
 Breaking changes to the action interface require a new major version once the
@@ -170,10 +256,11 @@ uv run ruff check .
 uv run ruff format --check .
 uv run mypy
 uv run actionlint
+shellcheck actionlint/*.sh
 ```
 
-The action is composite and uses a standard-library Python script; there is no
-build step.
+The actions are composite. `resolve-python` runs a standard-library Python
+script; `actionlint` runs Bash scripts. Neither has a build step.
 
 ### Local CI with act
 

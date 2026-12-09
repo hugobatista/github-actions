@@ -1,0 +1,13 @@
+# Fixture for the actionlint action self-test. It must fail to parse: the
+# "unknown-key" entry is not a valid workflow key.
+name: invalid-fixture
+
+on: push
+
+jobs:
+  invalid:
+    runs-on: ubuntu-latest
+    steps:
+      - name: This step has an unknown key
+        run: echo hello
+        unknown-key: true

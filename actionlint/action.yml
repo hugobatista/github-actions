@@ -1,0 +1,71 @@
+name: actionlint
+description: >-
+  Run actionlint on GitHub Actions workflow files using a checksum verified
+  release binary.
+author: Hugo Batista
+
+branding:
+  icon: check-circle
+  color: gray-dark
+
+inputs:
+  actionlint-version:
+    description: >-
+      actionlint release to run, with or without a leading "v" (for example
+      1.7.12). Required so each consumer decides when to update the linter.
+    required: true
+  files:
+    description: >-
+      Space separated workflow files or globs. When empty, actionlint scans
+      .github/workflows in the working directory.
+    required: false
+    default: ""
+  flags:
+    description: Extra space separated actionlint flags, for example "-ignore SC2086".
+    required: false
+    default: ""
+  shellcheck:
+    description: Run shellcheck on run scripts. Set to "false" to disable.
+    required: false
+    default: "true"
+  matcher:
+    description: Register the problem matcher so findings annotate the diff.
+    required: false
+    default: "true"
+  working-directory:
+    description: Directory to run actionlint from, relative to the workspace.
+    required: false
+    default: "."
+  download-only:
+    description: >-
+      Download and verify the binary, expose it on PATH and as the executable
+      output, but do not run it. Use when a later step calls actionlint itself.
+    required: false
+    default: "false"
+
+outputs:
+  executable:
+    description: Absolute path to the verified actionlint binary.
+    value: ${{ steps.install.outputs.executable }}
+
+runs:
+  using: composite
+  steps:
+    - name: Install actionlint
+      id: install
+      shell: bash
+      env:
+        ACTIONLINT_VERSION: ${{ inputs.actionlint-version }}
+      run: bash "$GITHUB_ACTION_PATH/install.sh"
+
+    - name: Run actionlint
+      if: inputs.download-only != 'true'
+      shell: bash
+      working-directory: ${{ inputs.working-directory }}
+      env:
+        ACTIONLINT_EXECUTABLE: ${{ steps.install.outputs.executable }}
+        ACTIONLINT_FILES: ${{ inputs.files }}
+        ACTIONLINT_FLAGS: ${{ inputs.flags }}
+        ACTIONLINT_SHELLCHECK: ${{ inputs.shellcheck }}
+        ACTIONLINT_MATCHER: ${{ inputs.matcher }}
+      run: bash "$GITHUB_ACTION_PATH/run.sh"
