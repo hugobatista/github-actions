@@ -32,7 +32,7 @@ declared in the workflow.
 
 ```yaml
 - name: Actionlint
-  uses: hugobatista/github-actions/actionlint@v0.2.0
+  uses: hugobatista/github-actions/actionlint@7dbdaf2e4937bd652bbc5b8d6428c06e20a0e4a9
   with:
     # renovate: datasource=github-releases depName=rhysd/actionlint
     actionlint-version: 1.7.12
@@ -43,7 +43,7 @@ Pass specific files or globs when the workflows live elsewhere:
 
 ```yaml
 - name: Actionlint
-  uses: hugobatista/github-actions/actionlint@v0.2.0
+  uses: hugobatista/github-actions/actionlint@7dbdaf2e4937bd652bbc5b8d6428c06e20a0e4a9
   with:
     actionlint-version: 1.7.12
     files: generated/*.yml
@@ -55,7 +55,7 @@ When a later step calls actionlint itself, install only and reuse the binary:
 ```yaml
 - name: Install actionlint
   id: actionlint
-  uses: hugobatista/github-actions/actionlint@v0.2.0
+  uses: hugobatista/github-actions/actionlint@7dbdaf2e4937bd652bbc5b8d6428c06e20a0e4a9
   with:
     actionlint-version: 1.7.12
     download-only: true
@@ -154,7 +154,7 @@ Or pin the full commit SHA for the strongest supply-chain guarantee:
 ```yaml
 - name: Resolve Python versions
   id: python
-  uses: hugobatista/github-actions/resolve-python@8671e59603ac685ea502f62c1860c27aab449e6d # v0.1.0
+  uses: hugobatista/github-actions/resolve-python@7dbdaf2e4937bd652bbc5b8d6428c06e20a0e4a9 # v0.2.0
   with:
     pyproject-path: pyproject.toml
     python-version-file: .python-version
