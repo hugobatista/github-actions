@@ -143,7 +143,7 @@ Pin the action to a released tag:
 ```yaml
 - name: Resolve Python versions
   id: python
-  uses: hugobatista/github-actions/resolve-python@v0.1.0
+  uses: hugobatista/github-actions/resolve-python@v0.2.0
   with:
     pyproject-path: pyproject.toml
     python-version-file: .python-version
@@ -180,7 +180,7 @@ jobs:
 
       - name: Resolve Python versions
         id: python
-        uses: hugobatista/github-actions/resolve-python@v0.1.0
+        uses: hugobatista/github-actions/resolve-python@v0.2.0
 
       - name: Use the resolved versions
         run: |
